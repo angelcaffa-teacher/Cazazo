@@ -124,12 +124,15 @@ body.cmp .gr{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
 .cnt b{display:block;font:400 clamp(16px,2.4vw,22px) Bungee,Impact,sans-serif;color:var(--gold);letter-spacing:.04em;margin-bottom:1px}
 @media(max-height:520px){.cnt{margin:4px 0 0}.cnt b{font-size:15px}}
 body.cmp .cnt{margin:4px 0 0}body.cmp .cnt b{font-size:15px}
+#stk{display:none}body.ctp #stk{display:block}
+#tmk{display:none;position:absolute;left:0;top:0;width:60px;height:60px;border-radius:50%;border:3px solid #e8b923cc;background:#e8b92322;pointer-events:none}
+#hint{position:absolute;left:50%;top:58%;transform:translateX(-50%);max-width:80%;text-align:center;background:#000b;color:#fff;border:2px solid #e8b923;padding:7px 16px;font:700 clamp(11px,calc(var(--u,1vh)*3.4),15px)/1.3 'Chakra Petch',sans-serif;letter-spacing:.05em;opacity:0;transition:opacity .4s;pointer-events:none}
 </style>
 
 
 
 </head><body><div id="root"><div id="app"><canvas id="c" width="1920" height="1080"></canvas><div id="ui"></div><div id="ab"><button onclick="sure(this,abortM)">Abortar partido</button><button onclick="sure(this,abortW)">Abortar mundial</button></div><button id="mt" onclick="togM()">🔊</button><button id="fs" onclick="togFS()">⛶</button></div>
-<div id="ctl"><div id="stk"><i class="l">◀</i><i class="r">▶</i><i class="u">▲</i><div id="knob"></div></div><div id="acts"><div class="r1"><button type="button" class="ac sm" data-k="E" data-c="0"><i>💦</i><b>Escupir</b></button><button type="button" class="ac sm" data-k="A" data-c="1"><i>🔪</i><b>Puñalada</b></button><button type="button" class="ac sm" data-k="P" data-c="2"><i>👊</i><b>Piña</b></button></div><div class="r2"><button type="button" class="ac bg" data-k="U"><i>⬆️</i><b>Saltar</b></button><button type="button" class="ac k" data-k="S"><i>⚽</i><b>Patear</b></button></div></div></div>
+<div id="ctl"><div id="tmk"></div><div id="hint">TOCÁ DONDE QUERÉS IR<br>TOCÁ MÁS ARRIBA DEL JUGADOR PARA SALTAR</div><div id="stk"><i class="l">◀</i><i class="r">▶</i><i class="u">▲</i><div id="knob"></div></div><div id="acts"><div class="r1"><button type="button" class="ac sm" data-k="E" data-c="0"><i>💦</i><b>Escupir</b></button><button type="button" class="ac sm" data-k="A" data-c="1"><i>🔪</i><b>Puñalada</b></button><button type="button" class="ac sm" data-k="P" data-c="2"><i>👊</i><b>Piña</b></button></div><div class="r2"><button type="button" class="ac bg" data-k="U"><i>⬆️</i><b>Saltar</b></button><button type="button" class="ac k" data-k="S"><i>⚽</i><b>Patear</b></button></div></div></div>
 <div id="rot"><svg viewBox="0 0 64 64"><rect x="20" y="6" width="24" height="52" rx="5" fill="none" stroke="#e8b923" stroke-width="3"/><circle cx="32" cy="51" r="2" fill="#e8b923"/></svg><h2>GIRÁ EL CELULAR</h2><p>CAZAZO se juega en horizontal.</p><button type="button" id="noRot" style="margin-top:14px;font:700 14px 'Chakra Petch',sans-serif;padding:10px 22px;border:0;background:#e8b923;color:#111;letter-spacing:.1em;text-transform:uppercase">Jugar igual</button><p id="iosTip" style="display:none;font-size:12px">En iPhone: Compartir → «Agregar a inicio» para jugar a pantalla completa.</p></div>
 </div>
 <script>
@@ -141,6 +144,9 @@ const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:
 const isTouchDev=()=>matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
 let Q=(()=>{const v=+LS.get('cz_q');if([1,1.5,2].includes(v))return v;return isTouchDev()?((navigator.hardwareConcurrency||4)<=4?1:1.5):2})();
 $('c').width=Math.round(W*Q);$('c').height=Math.round(H*Q);
+let CT=LS.get('cz_ct')||('ontouchstart' in window?'dir':'pad'),MV=null;
+function setCT(v){CT=v;LS.set('cz_ct',v);document.body.classList.toggle('ctp',v=='pad');relAll()}
+const COPT=()=>`<div class="op"><b>CONTROLES</b>${[['PANTALLA','dir'],['PALANCA','pad']].map(([x,v])=>`<button class="chip${v==CT?' on':''}" onclick="setO(3,'${v}')">${x}</button>`).join('')}</div>`;
 function setQ(v){Q=v;LS.set('cz_q',v);$('c').width=Math.round(W*Q);$('c').height=Math.round(H*Q);buildBG()}
 const QOPT=()=>`<div class="op"><b>GRÁFICOS</b>${[['BAJO',1],['MEDIO',1.5],['ALTO',2]].map(([x,v])=>`<button class="chip${v==Q?' on':''}" onclick="setO(2,${v})">${x}</button>`).join('')}</div>`;
 function setTouch(v){if(TOUCH==v)return;TOUCH=v;document.body.classList.toggle('touch',v);fit()}
@@ -185,7 +191,7 @@ setTimeout(mloop,32*b*1000-200)}
 const ui=(h,raw)=>{const u=$('ui');u.className=raw||'';u.innerHTML=raw?h:`<div class="card">${h}</div>`;u.scrollTop=0;loadC();$('ab').style.display='none';st='ui';scene=raw||'scr';if(PEND){const q=PEND;PEND=null;setTimeout(()=>speakQ(q),350)}if(AC){cg.gain.cancelScheduledValues(AC.currentTime);cg.gain.setTargetAtTime(.07,AC.currentTime,.3);MB&&MB.gain.setTargetAtTime(.5,AC.currentTime,.4)}};
 function intro(){ui(`<div class="intro"><div><div class="logo">CA<i class="zz">Z</i>A<i class="zz">Z</i>O</div><div class="sub">COPA DEL MUNDO 2026</div></div><div class="bot"><button class="btn big" onclick="enter()">Entrar al estadio</button>${PW("")}${cstrip()}<div class="spons"><svg class="lg" viewBox="0 0 200 64"><rect width="200" height="64" rx="9" fill="#f5f1e6"/><rect x="4" y="4" width="192" height="56" rx="6" fill="none" stroke="#0a3d91" stroke-width="3" stroke-dasharray="9 5"/><text x="100" y="32" text-anchor="middle" font-family="Bungee,Impact,sans-serif" font-size="22" fill="#0a3d91">AVISO</text><text x="100" y="52" text-anchor="middle" font-family="Bungee,Impact,sans-serif" font-size="16" fill="#0a3d91">DISPONIBLE</text></svg><svg class="lg" viewBox="0 0 200 64"><rect width="200" height="64" rx="9" fill="#111"/><rect x="4" y="4" width="192" height="56" rx="6" fill="none" stroke="#ffd400" stroke-width="3" stroke-dasharray="9 5"/><text x="100" y="32" text-anchor="middle" font-family="Bungee,Impact,sans-serif" font-size="22" fill="#ffd400">AVISO</text><text x="100" y="52" text-anchor="middle" font-family="Bungee,Impact,sans-serif" font-size="16" fill="#ffd400">DISPONIBLE</text></svg></div></div></div>`,'intro')}
 function enter(){audio();music();tone(880,.1,'square',.1);if(TOUCH)autoFS();menu()}
-function menu(){ui(`<div class="mh"><div><div class="logo sm">CA<i class="zz">Z</i>A<i class="zz">Z</i>O</div><div class="sub">ELEGÍ TU SELECCIÓN</div></div>${PW("sm")}</div>${opts()}<div class="gr">${G.map((gr,i)=>`<section><h3>GRUPO ${'ABCDEFGHIJKL'[i]}</h3>${gr.map(t=>`<button class="tm${t.n=='Uruguay'?' u':''}" onclick="begin(${t.i})">${dot(t)}<span>${t.n}</span>${t.n=='Uruguay'?'<em>SANTI</em>':''}</button>`).join('')}</section>`).join('')}</div>${cstrip()}<p class="tip">${TOUCH?'Palanca izquierda: mover (arriba = saltar; en diagonal saltás hacia adelante o atrás) · Botones: ⚽ patear · ⬆️ saltar · 💦 escupir · 🔪 puñalada · 👊 piña':'← → mover · ↑ saltar (con ← → saltás hacia adelante o atrás) · ESPACIO patear · E escupir · A puñalada · P piña · M sonido'}</p>`,'menu')}
+function menu(){ui(`<div class="mh"><div><div class="logo sm">CA<i class="zz">Z</i>A<i class="zz">Z</i>O</div><div class="sub">ELEGÍ TU SELECCIÓN</div></div>${PW("sm")}</div>${opts()}<div class="gr">${G.map((gr,i)=>`<section><h3>GRUPO ${'ABCDEFGHIJKL'[i]}</h3>${gr.map(t=>`<button class="tm${t.n=='Uruguay'?' u':''}" onclick="begin(${t.i})">${dot(t)}<span>${t.n}</span>${t.n=='Uruguay'?'<em>SANTI</em>':''}</button>`).join('')}</section>`).join('')}</div>${cstrip()}<p class="tip">${TOUCH?(CT=='pad'?'Palanca izquierda: mover (arriba = saltar; en diagonal saltás hacia adelante o atrás) · Botones: ⚽ patear · ⬆️ saltar · 💦 escupir · 🔪 puñalada · 👊 piña':'Tocá la pantalla hacia donde querés correr · tocando más arriba que el jugador saltás (también en diagonal) · Botones: ⚽ patear · ⬆️ saltar · 💦 escupir · 🔪 puñalada · 👊 piña'):'← → mover · ↑ saltar (con ← → saltás hacia adelante o atrás) · ESPACIO patear · E escupir · A puñalada · P piña · M sonido'}</p>`,'menu')}
 
 function begin(i){ping('mundial');HI=[];audio();tone(660,.08,'square',.1);setTimeout(()=>tone(990,.12,'square',.1),80);me=G.flat()[i];M=G.map((gr,gi)=>{const ms=[];for(let a=0;a<4;a++)for(let b=a+1;b<4;b++)if(gr[a]!=me&&gr[b]!=me){const[s,u]=sim(gr[a],gr[b]);ms.push({a:gr[a],b:gr[b],sa:s,sb:u})}return ms});opp=G[me.g].filter(t=>t!=me);n=0;L=null;ko=0;grpScr()}
 function grpScr(msg=''){ui(`<h1>FASE DE GRUPOS · Fecha ${n+1}/3</h1>${msg}${tHTML(me.g)}<h2>${dot(me)}${me.n} vs ${opp[n].n}${dot(opp[n])}</h2>${booth(pre(opp[n],0))}<button onclick="play(opp[n],0)">¡JUGAR!</button><button class="alt" onclick="abortW()">Abortar mundial</button>`)}
@@ -520,7 +526,7 @@ g.fillStyle='#10151f';g.fillRect(W-300,126,292,14);g.fillStyle='#e8b923';g.font=
 if(BUB&&BUB.n>0){const ln=[];let c='';BUB.t.split(' ').forEach(w=>{if((c+' '+w).length>34){ln.push(c);c=w}else c=c?c+' '+w:w});ln.push(c);const bw=340,bh=ln.length*21+28,bx=W-bw-8,by=146,px=BUB.w?W-82:W-226;g.globalAlpha=Math.min(1,BUB.n/12);g.fillStyle='#fff';g.beginPath();g.roundRect(bx,by,bw,bh,12);g.fill();g.beginPath();g.moveTo(px-8,by+1);g.lineTo(px,by-10);g.lineTo(px+8,by+1);g.fill();g.textAlign='left';g.font='bold 10px Chakra Petch,Impact,sans-serif';g.fillStyle='#c0185a';g.fillText(BUB.w?'MANCHITA':'CHORIPÁN',bx+11,by+15);g.fillStyle='#111';g.font='bold 16px Chakra Petch,Impact,sans-serif';ln.forEach((s,i)=>g.fillText(s,bx+11,by+34+i*21));g.globalAlpha=1}}
 const DN=['FÁCIL','NORMAL','DIFÍCIL','IMPOSIBLE'],UN=[[45,'45 s'],[75,'75 s'],[120,'2 min'],[180,'3 min']];let DIF=1,MDUR=75;
 const opts0=()=>`<div class="op"><b>DIFICULTAD</b>${DN.map((x,i)=>`<button class="chip${i==DIF?' on':''}" onclick="setO(0,${i})">${x}</button>`).join('')}</div><div class="op"><b>DURACIÓN DE LOS PARTIDOS</b>${UN.map(([v,x])=>`<button class="chip${v==MDUR?' on':''}" onclick="setO(1,${v})">${x}</button>`).join('')}</div>`;
-const opts=()=>opts0()+QOPT();function setO(t,v){if(t==2)setQ(v);else if(t)MDUR=v;else DIF=v;tone(700,.05,'square',.08);const y=$('ui').scrollTop;menu();$('ui').scrollTop=y}
+const opts=()=>opts0()+QOPT()+(TOUCH?COPT():'');function setO(t,v){if(t==3)setCT(v);else if(t==2)setQ(v);else if(t)MDUR=v;else DIF=v;tone(700,.05,'square',.08);const y=$('ui').scrollTop;menu();$('ui').scrollTop=y}
 function togM(){mute^=1;syncAudio();if(mute){try{speechSynthesis.cancel()}catch(e){}}$('mt').textContent=mute?'🔇':'🔊'}
 function backdrop(){if(!BG)return;g.setTransform(Q,0,0,Q,0,0);g.drawImage(BG,0,0,W,H);const t=Date.now()/1000;
 if(scene=='intro'){g.save();g.globalCompositeOperation='lighter';g.translate(W/2,270);g.rotate(t*.08);for(let i=0;i<12;i++){g.rotate(Math.PI/6);const r=g.createLinearGradient(0,0,0,560);r.addColorStop(0,'#ffd86a77');r.addColorStop(1,'#0000');g.fillStyle=r;g.beginPath();g.moveTo(-8,0);g.lineTo(8,0);g.lineTo(60,560);g.lineTo(-60,560);g.fill()}g.restore();
@@ -553,7 +559,7 @@ addEventListener('keydown',e=>{const kk=kn(e);if(kk=='m')togM();const k=KM[kk];i
 addEventListener('keyup',e=>{const k=KM[kn(e)];if(k)K[k]=0});
 /* ---- controles táctiles ---- */
 const HASTE='ontouchstart' in window,TM=new Map();
-function relAll(){K={};TM.clear();document.querySelectorAll('#ctl .on').forEach(b=>b.classList.remove('on'));const kn=$('knob');if(kn)kn.style.transform='translate(-50%,-50%)'}
+function relAll(){K={};TM.clear();MV=null;{const m=$('tmk');if(m)m.style.display='none'}document.querySelectorAll('#ctl .on').forEach(b=>b.classList.remove('on'));const kn=$('knob');if(kn)kn.style.transform='translate(-50%,-50%)'}
 const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}};
 document.querySelectorAll('#acts .ac').forEach(b=>{const k=b.dataset.k;
 b.addEventListener('pointerdown',e=>{if(e.pointerType=='touch'&&HASTE)return;e.preventDefault();K[k]=1;b.classList.add('on');buzz();try{b.setPointerCapture(e.pointerId)}catch(x){}});
@@ -569,6 +575,17 @@ function tdown(e){for(const t of e.changedTouches){const el=t.target&&t.target.c
 function tmove(e){for(const t of e.changedTouches){const el=TM.get(t.identifier);if(el&&el.id=='stk'){e.preventDefault();stickMove(t)}}}
 function tup(e){for(const t of e.changedTouches){const el=TM.get(t.identifier);if(!el)continue;TM.delete(t.identifier);if(el.id=='stk'){K.L=K.R=K.U=0;stk.classList.remove('on');knob.style.transform='translate(-50%,-50%)'}else{K[el.dataset.k]=0;el.classList.remove('on')}}}
 ctl.addEventListener('touchstart',tdown,{passive:false});ctl.addEventListener('touchmove',tmove,{passive:false});ctl.addEventListener('touchend',tup);ctl.addEventListener('touchcancel',tup);
+/* ---- toque directo: tocá hacia donde querés ir ---- */
+const mvOK=t=>{const el=t.target;return !el||!el.closest||!el.closest('#ctl,#mt,#fs,#ab,a,button')};
+function showMk(){const m=$('tmk');m.style.display='block';const lx=FLD?MV.y:MV.x,ly=FLD?innerWidth-MV.x:MV.y;m.style.transform=`translate(${lx-30}px,${ly-30}px)`}
+function endMV(){if(MV){TM.delete(MV.id);MV=null;K.L=K.R=K.U=0;$('tmk').style.display='none'}}
+function applyMV(){const a=$('app').getBoundingClientRect(),cx=a.left+a.width/2,cy=a.top+a.height/2;let sx=MV.x-cx,sy=MV.y-cy;if(FLD){const q=sx;sx=sy;sy=-q}const w=FLD?a.height:a.width,h=FLD?a.width:a.height,gx=W/2+sx*W/w,gy=H/2+sy*H/h,p=P[0],dx=gx-p.x,dead=26;K.L=dx<-dead?1:0;K.R=dx>dead?1:0;MV.t^=1;K.U=(gy<GY-110&&MV.t)?1:0}
+document.addEventListener('touchstart',e=>{if(CT!='dir'||st!='play'||!TOUCH||ROT||HID)return;for(const t of e.changedTouches){if(MV||!mvOK(t))continue;MV={id:t.identifier,x:t.clientX,y:t.clientY,t:0};TM.set(t.identifier,'mv');e.preventDefault();showMk()}},{passive:false});
+document.addEventListener('touchmove',e=>{if(!MV)return;for(const t of e.changedTouches)if(t.identifier===MV.id){MV.x=t.clientX;MV.y=t.clientY;e.preventDefault();showMk()}},{passive:false});
+const mvEnd=e=>{if(!MV)return;for(const t of e.changedTouches)if(t.identifier===MV.id)endMV()};
+document.addEventListener('touchend',mvEnd);document.addEventListener('touchcancel',mvEnd);
+function showHint(){if(CT!='dir'||!TOUCH)return;const n=+LS.get('cz_h')||0;if(n>=4)return;LS.set('cz_h',n+1);const h=$('hint');h.style.opacity=1;setTimeout(()=>h.style.opacity=0,6500)}
+document.body.classList.toggle('ctp',CT=='pad');
 addEventListener('touchstart',()=>setTouch(true),{passive:true,once:true});
 addEventListener('blur',relAll);
 document.addEventListener('contextmenu',e=>{if(TOUCH)e.preventDefault()});
@@ -583,9 +600,9 @@ if(/iPhone|iPad|iPod/.test(navigator.userAgent))$('iosTip').style.display='block
 $('noRot').onclick=()=>{NOROT=1;fit()};setInterval(fit,400);addEventListener('resize',fit);const fit4=()=>[50,200,500,1000].forEach(ms=>setTimeout(fit,ms));addEventListener('orientationchange',fit4);if(screen.orientation)screen.orientation.addEventListener('change',fit4);if(window.visualViewport)visualViewport.addEventListener('resize',fit);
 setTouch(isTouchDev());fit();
 let last=0,acc=0,lr=0;(function loop(t){requestAnimationFrame(loop);if(t-lr<10)return;lr=t;
-const pl=st=='play';if(pl!==LASTPL){LASTPL=pl;document.body.classList.toggle('playing',pl);if(!pl)relAll()}
+const pl=st=='play';if(pl!==LASTPL){LASTPL=pl;document.body.classList.toggle('playing',pl);if(!pl)relAll();else showHint()}
 if(ROT||HID){last=t;acc=0;return}
-acc+=Math.min(t-last,100);last=t;while(acc>=16.67){if(st=='play')step();acc-=16.67}
+acc+=Math.min(t-last,100);last=t;while(acc>=16.67){if(st=='play'){if(MV&&P&&P[0])applyMV();step()}acc-=16.67}
 if(pl&&TOUCH&&P)PAD.forEach((b,i)=>{const c=P[0].cd[i]>0;if(b._c!==c){b._c=c;b.classList.toggle('cd',c)}});
 render()})(0);
 $('c').addEventListener('click',e=>{if(!BLOG||st!='play'||TOUCH)return;const b=$('c').getBoundingClientRect(),x=(e.clientX-b.left)/b.width*W,y=(e.clientY-b.top)/b.height*H;if((x>W/2-150&&x<W/2+150&&y>60&&y<88)||(x>363&&x<477&&y>388&&y<418))window.open(BLOG,'_blank','noopener')});
